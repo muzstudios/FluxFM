@@ -1,0 +1,152 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>FLUX FM | Future v7.0</title>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root { --main: #ff4500; --dark: #050505; --card: #111; --green: #00ff88; }
+        body { background: var(--dark); color: white; font-family: 'Inter', sans-serif; margin: 0; overflow-x: hidden; scroll-behavior: smooth; }
+
+        /* --- PARTİKÜL ARKA PLAN --- */
+        #bg-canvas { position: fixed; top: 0; left: 0; z-index: -1; }
+
+        /* --- GİRİŞ ANİMASYONLARI --- */
+        .reveal { opacity: 0; transform: translateY(30px); animation: revealAnim 1s ease forwards; }
+        .d1 { animation-delay: 0.3s; } .d2 { animation-delay: 0.6s; } .d3 { animation-delay: 0.9s; }
+        @keyframes revealAnim { to { opacity: 1; transform: translateY(0); } }
+
+        /* --- TOAST & BANNER --- */
+        #toast-container { position: fixed; top: 80px; right: 20px; z-index: 9999; }
+        .toast { background: var(--card); border-left: 4px solid var(--main); padding: 15px 20px; margin-bottom: 10px; border-radius: 8px; transform: translateX(120%); transition: 0.5s; backdrop-filter: blur(10px); display: flex; align-items: center; gap: 10px; border: 1px solid rgba(255,255,255,0.1); }
+        .toast.show { transform: translateX(0); }
+        #liveBanner { background: var(--main); color: white; padding: 12px; text-align: center; font-weight: 900; position: fixed; top: 0; width: 100%; z-index: 2005; display: none; text-transform: uppercase; letter-spacing: 2px; }
+
+        /* --- NAVİGASYON --- */
+        nav { background: rgba(5,5,5,0.9); padding: 15px 25px; position: fixed; width: 100%; top: 0; display: flex; align-items: center; justify-content: center; gap: 30px; z-index: 2000; border-bottom: 1px solid rgba(255,69,0,0.2); backdrop-filter: blur(10px); }
+        nav a { color: #888; text-decoration: none; font-weight: 700; font-size: 12px; text-transform: uppercase; cursor: pointer; transition: 0.3s; }
+        nav a:hover { color: var(--main); text-shadow: 0 0 10px var(--main); }
+
+        /* --- SAYAÇ VE YAYIN DURUMU --- */
+        .live-counter { display: flex; align-items: center; gap: 8px; background: rgba(255,0,0,0.1); border: 1px solid rgba(255,0,0,0.3); padding: 6px 15px; border-radius: 20px; color: #ff4d4d; font-weight: 900; font-size: 12px; }
+        .dot { width: 8px; height: 8px; background: #ff4d4d; border-radius: 50%; animation: blink 1.2s infinite; }
+        @keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.3; } }
+
+        /* --- ANA TASARIM --- */
+        header { height: 100vh; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; }
+        .logo-ring { position: relative; width: 220px; height: 220px; display: flex; align-items: center; justify-content: center; }
+        .logo-ring::before { content: ''; position: absolute; inset: -5px; border-radius: 50%; background: conic-gradient(transparent, var(--main), transparent); animation: rotate 2s linear infinite; filter: blur(10px); }
+        .logo { width: 200px; height: 200px; border-radius: 50%; z-index: 2; object-fit: cover; }
+        @keyframes rotate { to { transform: rotate(360deg); } }
+
+        .btn { background: var(--main); color: white; padding: 15px 40px; border-radius: 50px; text-decoration: none; font-weight: 900; border: none; cursor: pointer; transition: 0.3s; margin-top: 20px; display: inline-block; }
+        .btn:hover { box-shadow: 0 0 30px var(--main); transform: scale(1.05); }
+
+        /* --- CHAT PENCERESİ --- */
+        #chat-box { position: fixed; bottom: 30px; right: 30px; width: 300px; height: 400px; background: #111; border: 1px solid #222; border-radius: 15px; z-index: 1500; display: none; flex-direction: column; overflow: hidden; box-shadow: 0 10px 30px rgba(0,0,0,0.5); }
+        .chat-header { background: #1a1a1a; padding: 15px; font-weight: bold; border-bottom: 1px solid #222; display: flex; justify-content: space-between; }
+        #chat-messages { flex: 1; padding: 15px; overflow-y: auto; font-size: 13px; color: #ccc; }
+        .chat-input-area { padding: 10px; background: #080808; display: flex; gap: 5px; }
+        .chat-input-area input { flex: 1; background: #1a1a1a; border: 1px solid #333; color: white; padding: 8px; border-radius: 5px; outline: none; }
+
+        /* --- ADMIN --- */
+        #admin-panel { display: none; padding: 120px 20px; text-align: center; }
+        .admin-card { background: #151515; padding: 25px; border-radius: 15px; border: 1px solid #222; display: inline-block; margin: 10px; width: 280px; }
+    </style>
+</head>
+<body>
+
+<canvas id="bg-canvas"></canvas>
+<div id="liveBanner"></div>
+<div id="toast-container"></div>
+
+<a href="https://whatsapp.com/channel/0029VbBkmTd90x32QKhj2I2Z" target="_blank" style="position:fixed; bottom:30px; left:30px; background:#25d366; color:white; padding:15px 25px; border-radius:50px; text-decoration:none; font-weight:900; z-index:1000;"><i class="fab fa-whatsapp"></i> KANAL</a>
+<button onclick="toggleChat()" style="position:fixed; bottom:30px; right:30px; background:var(--main); color:white; border:none; padding:15px 25px; border-radius:50px; font-weight:900; cursor:pointer; z-index:1000;"><i class="fas fa-comments"></i> CHAT</button>
+
+<nav>
+    <div class="live-counter"><div class="dot"></div> <span id="realCounter">1.240</span> CANLI</div>
+    <a onclick="window.scrollTo({top: 0, behavior: 'smooth'})">GİRİŞ</a>
+    <a onclick="document.getElementById('about').scrollIntoView({behavior: 'smooth'})">HAKKIMIZDA</a>
+    <a href="https://mixlr.com/FLUX-FM" target="_blank" style="color:var(--main)">🔴 CANLI</a>
+    <a onclick="openAdmin()" style="opacity:0.2; font-size:9px;">ADM</a>
+</nav>
+
+<div id="user-site">
+    <header>
+        <div class="logo-ring reveal d1"><img src="logo.png" class="logo"></div>
+        <h1 class="reveal d2" style="font-size: 5rem; margin: 15px 0; letter-spacing: -3px; text-shadow: 0 0 30px var(--main);">FLUX<span style="color:var(--main)">FM</span></h1>
+        <p class="reveal d2" style="color:#666; letter-spacing: 5px;">SOUND OF THE FUTURE</p>
+        <a href="https://mixlr.com/FLUX-FM" target="_blank" class="btn reveal d3">ŞİMDİ DİNLE</a>
+    </header>
+
+    <section id="about" style="padding:100px 20px; text-align:center; max-width:800px; margin:0 auto;">
+        <div class="reveal d1" style="background:#111; padding:40px; border-radius:20px; border:1px solid rgba(255,69,0,0.1);">
+            <h2 style="color:var(--main)">FLUX FM NEDİR?</h2>
+            <p style="color:#888; line-height:1.8;">Dijital sesin en saf hali. Kurucumuzun vizyonuyla, 7/24 kesintisiz müzik ve global bir topluluk inşa ediyoruz. Bizimle ritmi hisset!</p>
+        </div>
+    </section>
+</div>
+
+<div id="chat-box">
+    <div class="chat-header"><span>CANLI SOHBET</span> <span onclick="toggleChat()" style="cursor:pointer;">×</span></div>
+    <div id="chat-messages"><i>Sohbet odasına hoş geldin!</i></div>
+    <div class="chat-input-area">
+        <input type="text" id="chatInput" placeholder="Mesaj yaz...">
+        <button onclick="sendMsg()" style="background:var(--main); border:none; color:white; padding:5px 10px; border-radius:5px;">></button>
+    </div>
+</div>
+
+<div id="admin-panel">
+    <h1>FOUNDER DASHBOARD</h1>
+    <div class="admin-card">
+        <h3>TEMA</h3>
+        <button onclick="setTheme('#ff4500')" style="background:#ff4500; width:30px; height:30px; border-radius:50%; border:none;"></button>
+        <button onclick="setTheme('#00ff88')" style="background:#00ff88; width:30px; height:30px; border-radius:50%; border:none;"></button>
+    </div>
+    <div class="admin-card">
+        <h3>DUYURU</h3>
+        <input type="text" id="annInp" style="width:100%; margin-bottom:10px;">
+        <button onclick="publishAnn()" class="btn" style="width:100%; padding:10px;">YAYINLA</button>
+    </div>
+    <button onclick="location.reload()" class="btn" style="background:#333;">ÇIKIŞ</button>
+</div>
+
+<script>
+    // PARTİKÜL SİSTEMİ
+    const canvas = document.getElementById('bg-canvas');
+    const ctx = canvas.getContext('2d');
+    canvas.width = window.innerWidth; canvas.height = window.innerHeight;
+    let particles = [];
+    class Particle {
+        constructor() { this.x = Math.random() * canvas.width; this.y = Math.random() * canvas.height; this.size = Math.random() * 2; this.speedX = Math.random() * 0.5 - 0.25; this.speedY = Math.random() * 0.5 - 0.25; }
+        update() { this.x += this.speedX; this.y += this.speedY; if(this.x > canvas.width || this.x < 0) this.speedX *= -1; if(this.y > canvas.height || this.y < 0) this.speedY *= -1; }
+        draw() { ctx.fillStyle = 'rgba(255, 69, 0, 0.3)'; ctx.beginPath(); ctx.arc(this.x, this.y, this.size, 0, Math.PI * 2); ctx.fill(); }
+    }
+    function init() { for(let i=0; i<100; i++) particles.push(new Particle()); }
+    function animate() { ctx.clearRect(0,0,canvas.width, canvas.height); particles.forEach(p => { p.update(); p.draw(); }); requestAnimationFrame(animate); }
+    init(); animate();
+
+    // DİNAMİK SAYAÇ
+    let count = 1240; setInterval(() => { count += Math.floor(Math.random()*11)-5; document.getElementById('realCounter').innerText = count.toLocaleString(); }, 3000);
+
+    // CHAT SİSTEMİ
+    function toggleChat() { let c = document.getElementById('chat-box'); c.style.display = (c.style.display === 'flex' ? 'none' : 'flex'); }
+    function sendMsg() {
+        let inp = document.getElementById('chatInput'); if(!inp.value) return;
+        let msg = document.createElement('div'); msg.innerHTML = `<b>Sen:</b> ${inp.value}`;
+        document.getElementById('chat-messages').appendChild(msg); inp.value = "";
+        document.getElementById('chat-messages').scrollTop = document.getElementById('chat-messages').scrollHeight;
+    }
+
+    // ADMIN & TOAST
+    function showToast(txt) {
+        let container = document.getElementById('toast-container'); let t = document.createElement('div'); t.className = 'toast'; t.innerHTML = `⚡ ${txt}`;
+        container.appendChild(t); setTimeout(() => t.classList.add('show'), 100); setTimeout(() => { t.classList.remove('show'); setTimeout(()=>t.remove(),500); }, 3000);
+    }
+    function openAdmin() { let p = prompt("Kurucu Girişi:"); if(p === "flux123") { document.getElementById('user-site').style.display='none'; document.getElementById('admin-panel').style.display='block'; } }
+    function publishAnn() { let v = document.getElementById('annInp').value; document.getElementById('liveBanner').innerText = "DUYURU: " + v; document.getElementById('liveBanner').style.display = v ? 'block' : 'none'; showToast("Duyuru güncellendi!"); }
+    function setTheme(c) { document.documentElement.style.setProperty('--main', c); showToast("Renk değişti!"); }
+</script>
+</body>
+</html>
